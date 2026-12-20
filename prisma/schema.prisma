@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  code        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  tasks       Task[]
+
+  @@index([name])
+}
+
+model User {
+  id                    String      @id @default(cuid())
+  name                  String
+  email                 String      @unique
+  passwordHash          String
+  role                  String      @default("EMPLOYEE")
+  status                String      @default("PENDING_VERIFICATION")
+  emailVerified         DateTime?
+  verificationToken     String?     @unique
+  resetPasswordToken    String?     @unique
+  resetPasswordExpires  DateTime?
+  avatar                String?
+  phone                 String?
+  designation           String?
+  departmentId          String?
+  createdAt             DateTime    @default(now())
+  updatedAt             DateTime    @updatedAt
+
+  department            Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  attendances           Attendance[]
+  createdTasks          Task[]      @relation("TaskCreator")
+  assignedTasks         Task[]      @relation("TaskAssignee")
+  claimedTasks          Task[]      @relation("TaskClaimant")
+  taskComments          TaskComment[]
+  taskActivities        TaskActivity[]
+  leaveRequests         LeaveRequest[]
+  attendanceCorrections AttendanceCorrection[]
+  reviewedCorrections   AttendanceCorrection[] @relation("CorrectionReviewer")
+  reviewedLeaves        LeaveRequest[]         @relation("LeaveReviewer")
+  notifications         Notification[]
+  auditLogs             AuditLog[]
+  calendarDays          CalendarDay[]          @relation("CalendarDayCreator")
+
+  @@index([email])
+  @@index([role])
+  @@index([departmentId])
+}
+
+model Attendance {
+  id                  String           @id @default(cuid())
+  userId              String
+  date                DateTime
+  status              String           @default("INCOMPLETE")
+  
+  startTimestamp      DateTime         @default(now())
+  startLatitude       Float?
+  startLongitude      Float?
+  startAccuracy       Float?
+
+  endTimestamp        DateTime?
+  endLatitude         Float?
+  endLongitude        Float?
+  endAccuracy         Float?
+
+  durationMinutes     Int              @default(0)
+  isLate              Boolean          @default(false)
+  lateMinutes         Int              @default(0)
+  isManualCorrection  Boolean          @default(false)
+  correctionNote      String?
+
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+
+  user                User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  corrections         AttendanceCorrection[]
+
+  @@unique([userId, date])
+  @@index([userId])
+  @@index([date])
+  @@index([status])
+}
+
+model AttendanceCorrection {
+  id                 String           @id @default(cuid())
+  userId             String
+  attendanceId       String?
+  requestedDate      DateTime
+  requestedStartTime DateTime
+  requestedEndTime   DateTime?
+  reason             String
+  status             String           @default("PENDING")
+  reviewedById       String?
+  reviewNote         String?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  attendance         Attendance?      @relation(fields: [attendanceId], references: [id], onDelete: SetNull)
+  reviewedBy         User?            @relation("CorrectionReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Task {
+  id                     String        @id @default(cuid())
+  title                  String
+  description            String
+  priority               String        @default("MEDIUM")
+  status                 String        @default("AVAILABLE")
+
+  createdById            String
+  assignedToId           String?
+  claimedById            String?
+  claimedAt              DateTime?
+  departmentId           String?
+
+  isSelfAssignPool       Boolean       @default(false)
+  allowedRoles           String        @default("EMPLOYEE,INTERN")
+
+  startDate              DateTime?
+  dueDate                DateTime?
+  estimatedDurationHours Float?
+  actualDurationHours    Float?
+
+  submissionNotes        String?
+  reviewNotes            String?
+
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  createdBy              User          @relation("TaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assignedTo             User?         @relation("TaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  claimedBy              User?         @relation("TaskClaimant", fields: [claimedById], references: [id], onDelete: SetNull)
+  department             Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  comments               TaskComment[]
+  activities             TaskActivity[]
+
+  @@index([status])
+  @@index([priority])
+  @@index([assignedToId])
+  @@index([claimedById])
+  @@index([isSelfAssignPool])
+  @@index([departmentId])
+}
+
+model TaskComment {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  comment   String
+  createdAt DateTime @default(now())
+
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model TaskActivity {
+  id        String   @id @default(cuid())
+  taskId    String
+  userId    String
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([taskId])
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  title       String
+  date        DateTime
+  description String?
+  isRecurring Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([date])
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  userId       String
+  leaveType    String      @default("CASUAL")
+  startDate    DateTime
+  endDate      DateTime
+  reason       String
+  status       String      @default("PENDING")
+  reviewedById String?
+  reviewNote   String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  user         User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reviewedBy   User?       @relation("LeaveReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  link      String?
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  details   String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([action])
+  @@index([entity])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+model CalendarDay {
+  id          String   @id @default(cuid())
+  date        DateTime @unique
+  type        String
+  title       String
+  description String?
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy   User?    @relation("CalendarDayCreator", fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([date])
+  @@index([type])
+}
