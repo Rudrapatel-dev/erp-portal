@@ -66,54 +66,6 @@ erp-portal/
 ```
 
 ---
-
-## 🚀 How to Run the App (Step by Step)
-
-Your database is already created and seeded locally at `prisma/dev.db`.
-
-### 1. Start the Development Server
-In your PowerShell or Command Prompt:
-```powershell
-cd "C:\Users\Rudra\OneDrive\Desktop\erp portal"
-npm run dev
-```
-
-### 2. Open the Portal in Your Browser
-Navigate to:
-👉 **[http://localhost:3000](http://localhost:3000)**
-
----
-
-## 🔑 Ready-to-Use Seeded Logins
-
-| Role | Email | Password | Allowed Capabilities |
-|---|---|---|---|
-| **Admin** | `admin@enterprise-erp.com` | `AdminPassword123!` | Full ERP control, user management, approve attendance corrections, audit logs |
-| **Coordinator** | `coordinator@enterprise-erp.com` | `Password123!` | Department attendance calendar, task assignment, review submitted work |
-| **Employee** | `employee@enterprise-erp.com` | `Password123!` | GPS attendance clock in/out, task queue, self-assign pool |
-| **Intern** | `intern@enterprise-erp.com` | `Password123!` | GPS attendance clock in/out, task queue, self-assign pool |
-
----
-
-## 🌐 Exposing via ngrok (When Ready)
-
-1. Start your local server:
-   ```powershell
-   npm run dev
-   ```
-2. In a second terminal, start ngrok on port 3000:
-   ```powershell
-   ngrok http 3000
-   ```
-3. Copy the forwarding HTTPS address (e.g., `https://xxxx.ngrok-free.app`) and set it in your `.env`:
-   ```env
-   NEXT_PUBLIC_APP_URL="https://xxxx.ngrok-free.app"
-   ```
-
----
-
-## 🧪 Automated Testing
-
 Run the automated test suite anytime:
 ```powershell
 npm test
